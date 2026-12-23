@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blobby — Combat Prototype v0.3</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=VT323&display=swap');
+:root{
+ --bg:#090713;--panel:#171027;--panel2:#211535;--line:#a94eaa;--pink:#e16bd0;
+ --cream:#fff0c9;--muted:#b8a7c7;--teal:#27d7df;--red:#ff493f;--green:#62e52e;
+ --blue:#25aaff;--purple:#d34bff;--gold:#ffbf26;--ink:#080611;
+}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% 25%,#24113d 0,#100b20 48%,#070610 100%);color:var(--cream);font-family:'VT323',monospace;font-size:22px;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer}
+.shell{max-width:1450px;margin:auto;padding:16px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;border:3px solid var(--line);background:#100b1d;padding:10px 16px;box-shadow:0 0 0 3px #311b42,inset 0 0 18px #30143b;margin-bottom:14px}
+.logo{font:700 26px 'Silkscreen',monospace;letter-spacing:1px;color:var(--cream);text-shadow:3px 3px #a92db5}
+.logo span{color:var(--teal)}
+.sub{color:#d7a9e3;font-size:19px}
+.top-actions{display:flex;gap:8px;align-items:center}
+button{background:#241436;border:2px solid var(--pink);padding:6px 12px;box-shadow:3px 3px #080510}
+button:hover{background:#472050}button:disabled{opacity:.35;cursor:not-allowed}
+.layout{display:grid;grid-template-columns:minmax(190px,1fr) minmax(390px,2.1fr) minmax(190px,1fr);gap:14px;align-items:stretch}
+.panel{background:linear-gradient(180deg,#1b1230ee,#100b1dee);border:3px solid var(--line);box-shadow:0 0 0 3px #301b40,inset 0 0 20px #2b173d;padding:12px;min-width:0}
+.panel h2{font:700 15px 'Silkscreen',monospace;color:#f5c5ee;margin:0 0 12px;padding-bottom:8px;border-bottom:2px solid #6d397b}
+.player-art,.boss-art{height:150px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;background:radial-gradient(ellipse,#39205c 0,#17102b 65%,#0d0918 100%);border:2px solid #57336e;margin-bottom:10px}
+.blobby{width:90px;height:90px;border-radius:48% 48% 43% 43%;background:radial-gradient(circle at 35% 30%,#65f7f0,#19b6d5 60%,#08728e);border:5px solid #080a23;box-shadow:0 0 0 4px #a83fe0,0 0 22px #20c9e8;position:relative}
+.blobby:before,.blobby:after{content:"";position:absolute;top:34px;width:10px;height:20px;background:#061126;border-radius:50%}
+.blobby:before{left:23px}.blobby:after{right:23px}
+.hat{position:absolute;top:15px;left:calc(50% - 58px);width:116px;height:53px;background:#7134d1;clip-path:polygon(0 100%,12% 25%,36% 0,68% 15%,100% 100%);border-bottom:5px solid #f5b52b;filter:drop-shadow(2px 3px #080510)}
+.stats{display:flex;justify-content:space-between;gap:8px;margin:6px 0;color:var(--cream)}
+.bar{height:19px;background:#080611;border:2px solid #b65b9f;position:relative;flex:1;min-width:0}
+.fill{height:100%;background:linear-gradient(90deg,#d51d48,#ff5c51);width:50%;transition:width .25s}
+.bartext{position:absolute;inset:-3px 0 0;text-align:center;font-size:19px;text-shadow:1px 2px #000}
+.mini{font-size:19px;color:#d9c8e8}
+.buff{display:flex;justify-content:space-around;margin:8px 0;color:#9be75a}
+.skills{display:grid;gap:7px;margin-top:12px}
+.skill{display:flex;align-items:center;gap:8px;text-align:left;width:100%;padding:7px;border-color:#9853a9;background:#1a102a}
+.skill .glyph{font-size:27px;width:32px;text-align:center}
+.skill small{display:block;color:#cbb6d7;font-size:16px}
+.skill strong{color:#ffdc5a}
+.center{display:flex;flex-direction:column;gap:10px}
+.xp{display:flex;align-items:center;justify-content:center;gap:10px;font-size:21px}
+.xp .bar{max-width:210px;height:16px}
+.board-wrap{padding:9px;background:linear-gradient(135deg,#5b326d,#241431 35%,#78417b 70%,#29153e);border:4px solid #bd6bd0;box-shadow:0 0 0 4px #0a0712,0 0 22px #6c2b9b;position:relative}
+.board{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;aspect-ratio:1;background:#0a0715;padding:5px}
+.tile{border:2px solid #32213f;background:linear-gradient(145deg,#241632,#100b1b);display:grid;place-items:center;min-width:0;aspect-ratio:1;padding:0;box-shadow:inset 0 0 6px #0008;font-family:Arial,sans-serif;font-size:clamp(20px,3vw,34px);line-height:1;transition:transform .08s,border-color .08s}
+.tile:hover{border-color:#f8d3ff;transform:scale(1.04);z-index:1}
+.tile.selected{border:3px solid #fff36b;box-shadow:0 0 0 2px #ff8b22,0 0 15px #fff36b;transform:scale(1.05)}
+.tile.matched{animation:pop .22s ease-out}
+@keyframes pop{50%{transform:scale(1.25);filter:brightness(2)}100%{transform:scale(.3);opacity:.2}}
+.tile.fire{color:#ff4d26;text-shadow:0 2px #a61916}.tile.nature{color:#70ed32;text-shadow:0 2px #176e1e}.tile.arcane{color:#27b8ff;text-shadow:0 2px #12519c}.tile.void{color:#df63ff;text-shadow:0 2px #7617a0}.tile.coin{color:#ffc52c;text-shadow:0 2px #9a5b05}.tile.skull{color:#fff0d4;text-shadow:0 2px #9c8a83}
+.mana{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.mana-box{border-top:2px solid #a34a9b;text-align:center;padding:5px 2px;background:#100b1d}
+.mana-box .sym{font-size:25px}.mana-box b{font-size:22px}.pips{font-size:12px;letter-spacing:2px}
+.boss-art{height:150px}
+.player-art.turn-active:after{content:"TURNO DO BLOBBY";position:absolute;bottom:5px;left:5px;padding:2px 6px;background:#06232a;color:#7afaff;border:1px solid var(--teal);font:12px monospace;letter-spacing:1px}
+.boss-art.turn-active:after{content:"TURNO DA RAINHA";position:absolute;bottom:5px;left:5px;padding:2px 6px;background:#2a090d;color:#ffb1a9;border:1px solid var(--red);font:12px monospace;letter-spacing:1px}
+.player-art.turn-active{outline:4px solid var(--teal);outline-offset:3px;box-shadow:0 0 0 7px #27d7df55,0 0 24px #27d7dfaa}
+.boss-art.turn-active{outline:4px solid var(--red);outline-offset:3px;box-shadow:0 0 0 7px #ff493f55,0 0 24px #ff493faa}
+.tile.enemy-moved{animation:enemyMove .42s ease-in-out; border-color:#ffcf50;box-shadow:0 0 0 2px #ffcf50,0 0 15px #ff9e35}
+@keyframes enemyMove{0%{transform:scale(1);filter:brightness(1)}35%{transform:scale(.82);filter:brightness(2)}70%{transform:scale(1.13);filter:brightness(1.6)}100%{transform:scale(1);filter:brightness(1)}}
+.mushroom{font-size:88px;filter:drop-shadow(0 0 8px #f4a2ff)}
+.thought{font-size:25px;text-align:center;color:#ffcf50;margin:3px 0}
+.intent{font-size:17px;text-align:center;color:#d7c1e6;min-height:40px}
+.log{min-height:112px;max-height:150px;overflow:auto;background:#090711;border:2px solid #543060;padding:7px;font-size:18px;color:#d6c6df}
+.log div{padding:1px 0;border-bottom:1px solid #21152b}
+.bottom{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;margin-top:14px}
+.controls{display:flex;flex-wrap:wrap;gap:7px}
+.controls button{font-size:18px}
+.status{color:#f4c5ec;margin:5px 0 9px;min-height:25px}
+.active{border-color:#fff36b;background:#463018}
+.note{font-size:16px;color:#bbaacb;line-height:1.2}
+.overlay{position:fixed;inset:0;background:#070510eF;display:flex;align-items:center;justify-content:center;padding:18px;z-index:5}
+.modal{max-width:560px;width:100%;background:#170f28;border:3px solid var(--pink);box-shadow:0 0 0 5px #3a1c4a;padding:22px}
+.modal h1{font:700 19px 'Silkscreen';color:#f5c5ee}
+.modal p{color:#d8c6e4}
+.affinities{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:14px 0}
+.aff{padding:10px 4px;font-size:17px}
+.aff em{display:block;font-style:normal;font-size:27px}
+.aff.on{border-color:#fff36b;background:#3d2547}
+.modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:15px}
+@media(max-width:850px){.layout{grid-template-columns:1fr 1.6fr}.boss-panel{grid-column:1/-1}.boss-panel .boss-art{height:100px}.bottom{grid-template-columns:1fr}}
+@media(max-width:620px){.shell{padding:8px}.layout{grid-template-columns:1fr}.player-panel{order:2}.center{order:1}.boss-panel{order:3}.player-art{height:105px}.board{gap:2px;padding:3px}.board-wrap{padding:5px}.tile{font-size:clamp(17px,6vw,29px)}header{flex-wrap:wrap}.sub{font-size:16px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header>
+ <div><div class="logo"><span>✦</span> BLOBBY <span>✦</span></div><div class="sub">COMBAT PROTOTYPE · v0.3 · MATCH-3</div></div>
+ <div class="top-actions"><button id="helpBtn">Como jogar</button><button id="restartBtn">Reiniciar</button></div>
+</header>
+<div class="layout">
+ <section class="panel player-panel">
+  <h2>Blobby · Explorador</h2>
+  <div class="player-art"><div class="hat"></div><div class="blobby"></div></div>
+  <div class="stats"><span>HP</span><div class="bar"><div class="fill" id="playerFill"></div><div class="bartext" id="playerHp">68 / 80</div></div></div>
+  <div class="stats"><span>DEF</span><b id="armor">+12 ◈</b><span>Lv. 6</span></div>
+  <div class="buff"><span>✿ +18%</span><span>⌃ +40%</span></div>
+  <h2>Skills</h2>
+  <div class="skills">
+   <button class="skill" id="fireSkill"><span class="glyph">🔥</span><span><strong>Fireball · Lv.3</strong><small>8 dano + queimadura · custo 4 🔥</small></span></button>
+   <button class="skill" id="rootSkill"><span class="glyph">🌿</span><span><strong>Raízes Vivas · Lv.1</strong><small>Recupera 12 HP · custo 4 🌿</small></span></button>
+   <div class="note">Passiva: Caveira Afiada — +10% dano de caveiras.</div>
+  </div>
+ </section>
+ <main class="center">
+  <div class="xp"><b>Lv. 6</b><b style="color:#ffcf37">EXP</b><div class="bar"><div class="fill" style="width:56%;background:#d32be8"></div></div><span>420 / 750 (56%)</span></div>
+  <div class="status" id="status">O teu turno. Troca peças adjacentes para formar matches.</div>
+  <div class="board-wrap"><div class="board" id="board" aria-label="Tabuleiro Match-3"></div></div>
+  <div class="mana" id="mana"></div>
+  <div class="controls">
+   <button id="matchBtn">Fazer jogada</button><button id="skillFirstBtn">Começar com skills</button>
+  </div>
+ </main>
+ <section class="panel boss-panel">
+  <h2>Boss · Rainha dos Esporos</h2>
+  <div class="boss-art"><div class="mushroom">🍄</div></div>
+  <div class="thought" id="thought">☄</div>
+  <div class="intent" id="intent">Intenção: Esporos corrosivos — 10 dano</div>
+  <div class="stats"><span>HP</span><div class="bar"><div class="fill" id="bossFill"></div><div class="bartext" id="bossHp">248 / 320</div></div></div>
+  <div class="stats"><span>Afinidade</span><b>🌿 Natureza</b></div>
+  <h2>Diário de combate</h2><div class="log" id="log"></div>
+ </section>
+</div>
+<div class="bottom">
+ <section class="panel"><h2>Estado do combate</h2><div id="phaseText">Fase: Match-3</div><div class="note">Um match de 4+ peças elementais concede mana adicional e uma jogada extra. As cascatas resolvem automaticamente. A mana acumula entre turnos. É obrigatório fazer um match ou usar uma skill; usar uma skill termina imediatamente o turno. Sem mana para skills, o turno termina após o match. Sem jogadas possíveis, o tabuleiro é reorganizado.</div></section>
+ <section class="panel"><h2>Protótipo · Parâmetros</h2><div class="controls"><button id="debugBtn">Painel de debug</button><button id="rulesBtn">Regras provisórias</button></div><div class="note" style="margin-top:8px">Valores de dano, mana e HP são configuráveis para playtesting. A demo é independente do projeto Godot.</div></section>
+</div>
+</div>
+<div class="overlay" id="setup">
+ <div class="modal">
+  <h1>PREPARAR EXPEDIÇÃO</h1>
+  <p>Escolhe até três afinidades para esta run. Todas as seis peças continuam presentes no tabuleiro; afinidades inativas não geram mana utilizável.</p>
+  <div class="affinities" id="affinities"></div>
+  <div class="note">Protótipo: começam selecionadas Carnage, Natureza e Arcano. Vazio fica inativo.</div>
+  <div class="modal-actions"><button id="startBtn">Iniciar combate</button></div>
+ </div>
+</div>
+<div class="overlay" id="endOverlay" style="display:none">
+ <div class="modal"><h1 id="endTitle">VITÓRIA</h1><p id="endMessage"></p><div class="modal-actions"><button id="againBtn">Novo combate</button></div></div>
+</div>
+<script>
+(() => {
+const TYPES=['fire','nature','arcane','void','coin','skull'];
+const SYMBOL={fire:'🔥',nature:'🍃',arcane:'💧',void:'☾',coin:'◎',skull:'☠'};
+const LABEL={fire:'Carnage',nature:'Natureza',arcane:'Arcano',void:'Vazio',coin:'Moedas',skull:'Caveiras'};
+const COLOR={fire:'#ff493f',nature:'#62e52e',arcane:'#25aaff',void:'#d34bff',coin:'#ffbf26',skull:'#fff0d4'};
+const $=id=>document.getElementById(id);
+let board=[],selected=null,phase='setup',enemyMoveCells=[],affinities=new Set(['fire','nature','arcane']),mana={fire:0,nature:0,arcane:0,void:0},coins=0;
+let player={hp:68,max:80,armor:12},boss={hp:248,max:320},extraMoves=0,skillsUsed=0,turn=1,intent='attack',burn=0,locked=false,debug=false,bossMana=0;
+let cfg={baseMana:2,bonusMana:2,skullDamage:6,skullCrit:2,bossDamage:10,fireCost:4,fireDamage:8,rootCost:4,rootHeal:12,extraLimit:3};
+let logLines=[];
+function log(s){logLines.unshift(s);logLines=logLines.slice(0,8);$('log').innerHTML=logLines.map(x=>'<div>› '+x+'</div>').join('')}
+function randType(){return TYPES[Math.floor(Math.random()*TYPES.length)]}
+function makeBoard(){let attempts=0;do{board=Array.from({length:64},()=>randType());let guard=0;while(findMatches().length&&guard++<100){for(let i=0;i<64;i++)if(isMatched(i))board[i]=randType()}attempts++}while(!hasMove()&&attempts<200);if(!hasMove()){board=Array.from({length:64},(_,i)=>TYPES[(Math.floor(i/8)+Math.floor(i%8))%TYPES.length]);}}
+function ensurePlayableBoard(){if(!hasMove()){log('Sem jogadas possíveis: o tabuleiro foi reorganizado.');makeBoard();selected=null;renderBoard();return true}return false}
+function isMatched(i){return findMatches().includes(i)}
+function findMatches(){
+ let out=new Set();
+ for(let r=0;r<8;r++){let c=0;while(c<8){let start=c,t=board[r*8+c];while(c<8&&board[r*8+c]===t)c++;if(t&&c-start>=3)for(let x=start;x<c;x++)out.add(r*8+x)}}
+ for(let c=0;c<8;c++){let r=0;while(r<8){let start=r,t=board[r*8+c];while(r<8&&board[r*8+c]===t)r++;if(t&&r-start>=3)for(let y=start;y<r;y++)out.add(y*8+c)}}
+ return [...out];
+}
+function hasMove(){for(let i=0;i<64;i++){for(let j of [i%8<7?i+1:-1,i<56?i+8:-1]){if(j<0)continue;[board[i],board[j]]=[board[j],board[i]];let ok=findMatches().length>0;[board[i],board[j]]=[board[j],board[i]];if(ok)return true}}return false}
+function groupsFor(indices){let set=new Set(indices),groups=[];for(let i of indices){if(!set.has(i))continue;let group=[i];set.delete(i);let stack=[i];while(stack.length){let n=stack.pop(),r=Math.floor(n/8),c=n%8;for(let m of [r>0?n-8:-1,r<7?n+8:-1,c>0?n-1:-1,c<7?n+1:-1])if(m>=0&&set.has(m)&&board[m]===board[i]){set.delete(m);group.push(m);stack.push(m)}}groups.push(group)}return groups}
+function renderBoard(){let el=$('board');el.innerHTML='';board.forEach((t,i)=>{let b=document.createElement('button');b.className='tile '+t+(selected===i?' selected':'')+(enemyMoveCells.includes(i)?' enemy-moved':'');b.textContent=SYMBOL[t];b.setAttribute('aria-label',LABEL[t]);b.onclick=()=>tileClick(i);el.appendChild(b)})}
+function render(){
+ renderBoard();document.querySelector('.player-art').classList.toggle('turn-active',phase==='board'||phase==='skills');document.querySelector('.boss-art').classList.toggle('turn-active',phase==='enemy');$('playerHp').textContent=`${player.hp} / ${player.max}`;$('playerFill').style.width=(player.hp/player.max*100)+'%';
+ $('bossHp').textContent=`${boss.hp} / ${boss.max}`;$('bossFill').style.width=(boss.hp/boss.max*100)+'%';$('armor').textContent='+'+player.armor+' ◈';
+ $('mana').innerHTML=['fire','nature','arcane','void'].map(t=>`<div class="mana-box" style="opacity:${affinities.has(t)?1:.35}"><div class="sym" style="color:${COLOR[t]}">${SYMBOL[t]}</div><b>${mana[t]}</b><div class="pips" style="color:${COLOR[t]}">● ● ●</div><div style="font-size:14px">${LABEL[t]}</div></div>`).join('');
+ $('status').textContent=phase==='board'?'Fase Match-3 — troca duas peças adjacentes.':phase==='skills'?'Skill Phase — usa skills ou conclui a fase.':phase==='enemy'?'Turno da Rainha dos Esporos…':phase==='over'?'Combate terminado.':'Prepara a expedição.';
+ $('phaseText').textContent=`Fase: ${phase==='board'?'Match-3':phase==='skills'?'Skill Phase':phase==='enemy'?'Boss':phase==='over'?'Terminado':'Preparação'} · Turno ${turn} · Moedas ${coins}`;
+ $('matchBtn').disabled=phase!=='board'||locked;$('skillFirstBtn').disabled=phase!=='board'||locked||!canUseAnySkill();
+ $('fireSkill').disabled=phase!=='skills'||mana.fire<cfg.fireCost;$('rootSkill').disabled=phase!=='skills'||mana.nature<cfg.rootCost;
+ $('thought').textContent=intent==='attack'?'☄':'✧';$('intent').textContent=intent==='attack'?`Intenção: Esporos corrosivos — ${cfg.bossDamage} dano`:'Intenção: Casulo defensivo — recupera 8 HP';
+}
+function tileClick(i){if(phase!=='board'||locked)return;if(ensurePlayableBoard())return;if(selected===null){selected=i;renderBoard();return}if(selected===i){selected=null;renderBoard();return}let a=selected,b=i;selected=null;if(Math.abs(a-b)===8||(Math.floor(a/8)===Math.floor(b/8)&&Math.abs(a-b)===1)){swap(a,b)}else{selected=i;renderBoard()}}
+async function swap(a,b){[board[a],board[b]]=[board[b],board[a]];if(!findMatches().length){[board[a],board[b]]=[board[b],board[a]];renderBoard();$('status').textContent='Troca inválida — revertida.';return}if(extraMoves>0)extraMoves--;renderBoard();await resolveBoard()}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function resolveBoard(){
+ locked=true;let cascades=0,extra=0;
+ while(true){let matches=findMatches();if(!matches.length)break;cascades++;let groups=groupsFor(matches);let clear=new Set(matches);
+ for(let g of groups){let t=board[g[0]],n=g.length;if(['fire','nature','arcane','void'].includes(t)){if(affinities.has(t)){mana[t]+=cfg.baseMana+(n>=4?cfg.bonusMana:0)}if(n>=4)extra++}
+ else if(t==='coin'){coins+=n}
+ else if(t==='skull'){let dmg=cfg.skullDamage*(n>=4?cfg.skullCrit:1);dmg=Math.round(dmg*1.1);boss.hp=Math.max(0,boss.hp-dmg);log(`Caveiras: ${dmg} dano${n>=4?' crítico':''}.`)}
+ }
+ $('status').textContent=`Match ${cascades}: ${matches.length} peças!`;render();await sleep(180);
+ for(let c=0;c<8;c++){let vals=[];for(let r=7;r>=0;r--){let t=board[r*8+c];if(!clear.has(r*8+c))vals.push(t)}for(let r=7;r>=0;r--){board[r*8+c]=vals[7-r]??randType()}}
+ render();await sleep(180);if(boss.hp<=0){finish(true);locked=false;return}if(cascades>=20){log('Limite de segurança de cascatas atingido.');break}
+ }
+ extraMoves=Math.min(cfg.extraLimit,extraMoves+extra);locked=false;
+ if(!hasMove()){log('Sem jogadas possíveis após a resolução: re-shuffle do tabuleiro.');makeBoard();}
+ if(extraMoves>0){phase='board';$('status').textContent=`Jogada extra disponível (${extraMoves}).`;log(`${extraMoves} jogada(s) extra por match 4+.`);render();return}
+ if(!canUseAnySkill()){log('Sem mana suficiente para usar uma skill: o turno termina automaticamente.');phase='skills';render();enemyTurn();return}
+ phase='skills';render();
+}
+$('matchBtn').onclick=()=>{if(phase==='board')$('status').textContent='Seleciona duas peças adjacentes no tabuleiro.'};
+$('skillFirstBtn').onclick=()=>{if(phase==='board'&&canUseAnySkill()){phase='skills';skillsUsed=0;log('Começaste com uma skill: ao usá-la, o turno termina imediatamente.');render()}};
+$('fireSkill').onclick=()=>useSkill('fire');$('rootSkill').onclick=()=>useSkill('root');
+function canUseAnySkill(){return mana.fire>=cfg.fireCost||mana.nature>=cfg.rootCost}
+function useSkill(which){if(phase!=='skills')return;if(which==='fire'&&mana.fire>=cfg.fireCost){mana.fire-=cfg.fireCost;boss.hp=Math.max(0,boss.hp-cfg.fireDamage);burn=2;log(`Fireball: ${cfg.fireDamage} dano e queimadura (2 turnos).`)}else if(which==='root'&&mana.nature>=cfg.rootCost){mana.nature-=cfg.rootCost;player.hp=Math.min(player.max,player.hp+cfg.rootHeal);log(`Raízes Vivas: +${cfg.rootHeal} HP.`)}else return;skillsUsed++;if(boss.hp<=0){finish(true);return}log('Skill utilizada: o turno de Blobby termina imediatamente.');render();enemyTurn()}
+function bestEnemyMove(){
+ let candidates=[];
+ for(let i=0;i<64;i++)for(let j of [i%8<7?i+1:-1,i<56?i+8:-1]){
+  if(j<0)continue;[board[i],board[j]]=[board[j],board[i]];let groups=groupsFor(findMatches());
+  if(groups.length){let types=groups.map(g=>board[g[0]]);let priority=types.includes('skull')?3:types.includes('nature')?2:1;let size=groups.reduce((n,g)=>n+g.length,0);candidates.push({i,j,priority,size});}
+  [board[i],board[j]]=[board[j],board[i]];
+ }
+ candidates.sort((a,b)=>b.priority-a.priority||b.size-a.size);
+ if(!candidates.length)return null;
+ let top=candidates.filter(x=>x.priority===candidates[0].priority&&x.size===candidates[0].size);
+ return top[Math.floor(Math.random()*top.length)];
+}
+function hurtPlayer(amount,label){let absorbed=Math.min(player.armor,amount);player.armor-=absorbed;let hpDamage=amount-absorbed;player.hp=Math.max(0,player.hp-hpDamage);log(`${label}: ${absorbed} absorvido, ${hpDamage} dano recebido.`)}
+async function resolveEnemyBoard(){
+ let move=bestEnemyMove();if(!move){log('A Rainha não encontrou matches; re-shuffle do tabuleiro.');makeBoard();move=bestEnemyMove();if(!move){log('O tabuleiro foi novamente reorganizado.');return}}
+ [board[move.i],board[move.j]]=[board[move.j],board[move.i]];enemyMoveCells=[move.i,move.j];
+ let chosen=groupsFor(findMatches()),chosenTypes=chosen.map(g=>board[g[0]]);
+ let label=chosenTypes.includes('skull')?'caveiras':chosenTypes.includes('nature')?'Natureza':'outra cor';
+ log(`IA: escolheu match de ${label} (prioridade ${move.priority}/3).`);render();await sleep(520);enemyMoveCells=[];
+ let cascades=0;
+ while(findMatches().length&&cascades++<20){let matches=findMatches(),groups=groupsFor(matches),clear=new Set(matches);
+  for(let g of groups){let t=board[g[0]],n=g.length;if(t==='skull'){let dmg=cfg.skullDamage*(n>=4?cfg.skullCrit:1);hurtPlayer(dmg,`Caveiras da Rainha${n>=4?' (crítico)':''}`)}else if(t==='nature'){bossMana+=cfg.baseMana+(n>=4?cfg.bonusMana:0);log(`A Rainha absorve ${cfg.baseMana+(n>=4?cfg.bonusMana:0)} de mana Natureza.`)}}
+  render();await sleep(180);for(let c=0;c<8;c++){let vals=[];for(let r=7;r>=0;r--){let t=board[r*8+c];if(!clear.has(r*8+c))vals.push(t)}for(let r=7;r>=0;r--)board[r*8+c]=vals[7-r]??randType()}render();await sleep(180);
+  if(player.hp<=0||boss.hp<=0)return;
+ }
+}
+async function enemyTurn(){if(phase!=='skills')return;phase='enemy';render();await sleep(300);await resolveEnemyBoard();if(player.hp<=0){finish(false);return}if(boss.hp<=0){finish(true);return}
+ if(intent==='attack'){hurtPlayer(cfg.bossDamage,'A Rainha ataca');intent='guard'}else{boss.hp=Math.min(boss.max,boss.hp+8);log('A Rainha cria um casulo e recupera 8 HP.');intent='attack'}
+ if(burn>0){boss.hp=Math.max(0,boss.hp-3);burn--;log('A queimadura causa 3 dano.')}if(player.hp<=0){finish(false);return}if(boss.hp<=0){finish(true);return}
+ turn++;skillsUsed=0;extraMoves=0;phase='board';if(!hasMove()){log('Sem jogadas possíveis no início do turno: re-shuffle.');makeBoard()}log(`Turno ${turn}: a mana de Blobby mantém-se (${Object.values(mana).reduce((a,b)=>a+b,0)} total).`);render();}
+
+function finish(win){phase='over';$('endTitle').textContent=win?'VITÓRIA!':'DERROTA';$('endMessage').textContent=win?'A Rainha dos Esporos foi derrotada. A expedição continua!':'Blobby foi derrotado. Reorganiza a estratégia e tenta novamente.';$('endOverlay').style.display='flex';render()}
+function setupAffinities(){let el=$('affinities');el.innerHTML='';['fire','nature','arcane','void'].forEach(t=>{let b=document.createElement('button');b.className='aff '+(affinities.has(t)?'on':'');b.innerHTML=`<em style="color:${COLOR[t]}">${SYMBOL[t]}</em>${LABEL[t]}`;b.onclick=()=>{if(affinities.has(t))affinities.delete(t);else if(affinities.size<3)affinities.add(t);else{$('status').textContent='Máximo de três afinidades.';return}setupAffinities()};el.appendChild(b)})}
+function newGame(){player={hp:68,max:80,armor:12};boss={hp:248,max:320};mana={fire:0,nature:0,arcane:0,void:0};bossMana=0;coins=0;turn=1;skillsUsed=0;burn=0;intent='attack';phase='board';selected=null;enemyMoveCells=[];logLines=[];makeBoard();log('A Rainha dos Esporos bloqueia a passagem.');render()}
+$('startBtn').onclick=()=>{$('setup').style.display='none';newGame()};
+$('restartBtn').onclick=()=>{$('endOverlay').style.display='none';$('setup').style.display='flex';setupAffinities()};
+$('againBtn').onclick=()=>{$('endOverlay').style.display='none';newGame()};
+$('helpBtn').onclick=()=>alert('Troca duas peças adjacentes para criar grupos de 3 ou mais. Matches elementais geram mana se a afinidade estiver ativa. A mana acumula entre turnos e só reinicia no fim do combate. Matches de 4+ dão mana extra e jogada extra. Caveiras causam dano direto; 4+ causa dano crítico. Usar uma skill termina imediatamente o teu turno. Se não tiveres mana para nenhuma skill, o turno termina automaticamente após o match. Não é possível passar o turno. Sem jogadas possíveis, o tabuleiro é reorganizado. O outline teal indica o turno de Blobby e o vermelho o turno da Rainha. A Rainha prioriza caveiras, depois Natureza e por fim qualquer outra cor.');
+$('rulesBtn').onclick=()=>alert('Regras provisórias: mana base 2; bónus 4+ = 2; mana persiste entre turnos e só reinicia no fim do combate; não é possível passar o turno; sem jogadas possíveis, re-shuffle; uma skill por turno e a sua utilização termina o turno; sem mana para skills, o turno termina após o match. IA: caveiras > Natureza > outras cores. Dano caveira 6; caveira 4+ = 2x; Fireball 8 dano/custo 4; Raízes +12 HP/custo 4; boss 10 dano. Limite de 20 cascatas. Valores para playtesting, não são decisões finais do GDD.');
+$('debugBtn').onclick=()=>{debug=!debug;let p=$('phaseText');if(debug){let v=prompt('Dano das caveiras (valor atual '+cfg.skullDamage+')',cfg.skullDamage);if(v!==null&&Number(v)>0)cfg.skullDamage=Number(v);let m=prompt('Mana base por match (valor atual '+cfg.baseMana+')',cfg.baseMana);if(m!==null&&Number(m)>=0)cfg.baseMana=Number(m);let d=prompt('Dano do boss (valor atual '+cfg.bossDamage+')',cfg.bossDamage);if(d!==null&&Number(d)>=0)cfg.bossDamage=Number(d);log('Parâmetros de debug atualizados.')}render()};
+setupAffinities();makeBoard();render();
+})();
+</script>
+</body></html>
